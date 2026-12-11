@@ -1,0 +1,118 @@
+{
+  "config": {
+    "history_slice_queries": 280,
+    "patients": 3000,
+    "train_records": 3474,
+    "test_queries": 880,
+    "seed": 7
+  },
+  "extraction": {
+    "diagnosis_accuracy": 1.0,
+    "guideline_accuracy": 1.0,
+    "symptoms_f1": 1.0,
+    "rejected_f1": 1.0,
+    "participants_f1": 1.0,
+    "treatments_f1": 1.0
+  },
+  "retrieval": {
+    "Keyword baseline (symptoms only)": {
+      "top1_accuracy": 0.8795,
+      "top3_accuracy": 0.9591,
+      "hit_at_5": 0.9534,
+      "mrr_at_10": 0.906,
+      "ndcg_at_5": 0.8662
+    },
+    "Plain RAG (note-text embeddings)": {
+      "top1_accuracy": 0.9375,
+      "top3_accuracy": 0.9773,
+      "hit_at_5": 0.9739,
+      "mrr_at_10": 0.9428,
+      "ndcg_at_5": 0.9289
+    },
+    "Semantic only": {
+      "top1_accuracy": 0.9602,
+      "top3_accuracy": 0.9898,
+      "hit_at_5": 0.9852,
+      "mrr_at_10": 0.9722,
+      "ndcg_at_5": 0.9535
+    },
+    "Overlap only": {
+      "top1_accuracy": 0.9489,
+      "top3_accuracy": 0.9898,
+      "hit_at_5": 0.9852,
+      "mrr_at_10": 0.956,
+      "ndcg_at_5": 0.9364
+    },
+    "Ours without temporal": {
+      "top1_accuracy": 0.9602,
+      "top3_accuracy": 0.9943,
+      "hit_at_5": 0.992,
+      "mrr_at_10": 0.9684,
+      "ndcg_at_5": 0.951
+    },
+    "Ours without semantic": {
+      "top1_accuracy": 0.9716,
+      "top3_accuracy": 0.9966,
+      "hit_at_5": 0.9932,
+      "mrr_at_10": 0.9776,
+      "ndcg_at_5": 0.9604
+    },
+    "Ours without overlap": {
+      "top1_accuracy": 0.9614,
+      "top3_accuracy": 0.9898,
+      "hit_at_5": 0.9852,
+      "mrr_at_10": 0.9639,
+      "ndcg_at_5": 0.9339
+    },
+    "Ours without demographics": {
+      "top1_accuracy": 0.9705,
+      "top3_accuracy": 0.9943,
+      "hit_at_5": 0.9932,
+      "mrr_at_10": 0.9789,
+      "ndcg_at_5": 0.9633
+    },
+    "Ours without outcome": {
+      "top1_accuracy": 0.9716,
+      "top3_accuracy": 0.9943,
+      "hit_at_5": 0.992,
+      "mrr_at_10": 0.9755,
+      "ndcg_at_5": 0.9598
+    },
+    "Ours (full)": {
+      "top1_accuracy": 0.967,
+      "top3_accuracy": 0.9932,
+      "hit_at_5": 0.9932,
+      "mrr_at_10": 0.9781,
+      "ndcg_at_5": 0.9625
+    },
+    "Ours (full), labs unavailable": {
+      "top1_accuracy": 0.9455,
+      "top3_accuracy": 0.9932,
+      "hit_at_5": 0.9875,
+      "mrr_at_10": 0.9529,
+      "ndcg_at_5": 0.922
+    },
+    "History-known, labs unavailable: ours (full)": {
+      "top1_accuracy": 0.9929,
+      "top3_accuracy": 0.9964,
+      "hit_at_5": 0.9929,
+      "mrr_at_10": 0.9875,
+      "ndcg_at_5": 0.9765
+    },
+    "History-known, labs unavailable: without temporal": {
+      "top1_accuracy": 0.9429,
+      "top3_accuracy": 0.9964,
+      "hit_at_5": 0.9929,
+      "mrr_at_10": 0.9473,
+      "ndcg_at_5": 0.92
+    },
+    "History-known, labs unavailable: keyword baseline": {
+      "top1_accuracy": 0.8821,
+      "top3_accuracy": 0.9714,
+      "hit_at_5": 0.9643,
+      "mrr_at_10": 0.9019,
+      "ndcg_at_5": 0.8597
+    }
+  },
+  "citation_validity_template": 1.0
+}

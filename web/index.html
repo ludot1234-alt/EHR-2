@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinical Decision Memory</title>
+<style>
+:root{
+  --bg:#f3f6f7;--bg2:#e9eff1;--card:#ffffff;--ink:#12242b;--mute:#566971;--line:#d5dfe3;
+  --teal:#0e6b6b;--teal2:#0a5454;--tealbg:#dff0ee;--amber:#b86b00;--rose:#b3364a;
+  --band:#e6f2ec;--c0:#b86b00;--c1:#0e6b6b;--c2:#7a3f9d;--c3:#4a6b2f;--c4:#2b5d8f;
+  --shadow:0 1px 3px rgba(10,30,38,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b151a;--bg2:#101e24;--card:#14242b;--ink:#e7f0f2;--mute:#93a8b0;--line:#253d47;
+    --teal:#4cc2bb;--teal2:#6ad3cd;--tealbg:#153c3b;--amber:#e8a13a;--rose:#ee7a8c;
+    --band:#173832;--c0:#e8a13a;--c1:#4cc2bb;--c2:#c79bea;--c3:#9ccf72;--c4:#72b0ee;
+    --shadow:0 2px 6px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;color:var(--ink)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* Top header & primary navigation bar */
+.topbar{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+.head-inner{max-width:1360px;margin:auto;padding:12px 24px 8px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.head-inner h1{margin:0;font-size:19px;letter-spacing:-.01em}
+.head-inner p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
+.stat-pill{font-size:12px;color:var(--mute);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+
+.nav{max-width:1360px;margin:auto;padding:0 24px;display:flex;gap:6px;overflow-x:auto;border-top:1px solid var(--line)}
+.nav-btn{
+  background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;
+  font-weight:600;font-size:13.5px;color:var(--mute);display:inline-flex;align-items:center;gap:7px;white-space:nowrap
+}
+.nav-btn:hover{color:var(--ink);background:var(--bg2)}
+.nav-btn[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal);background:transparent}
+.badge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);color:var(--mute)}
+.nav-btn[aria-selected=true] .badge{background:var(--tealbg);border-color:var(--teal);color:var(--teal)}
+
+/* Main container & shared cards */
+.container{max-width:1360px;margin:auto;padding:18px 24px 36px}
+@media(max-width:800px){.head-inner,.nav,.container{padding-left:14px;padding-right:14px}}
+.view[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-head h2,.card-head h3{margin:0}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:13.5px;margin:14px 0 6px}
+.sm{font-size:12.5px;color:var(--mute)}
+
+/* Context banner & buttons */
+.ctx-bar{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);
+  border-radius:10px;padding:12px 16px;margin-bottom:16px
+}
+.primary{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-weight:600}
+@media (prefers-color-scheme:dark){.primary{color:#081617}}
+.primary:hover{background:var(--teal2)}
+.secondary{background:var(--tealbg);color:var(--ink);border:1px solid var(--teal);border-radius:8px;padding:8px 14px;font-weight:600}
+.ghost{background:none;border:1px solid var(--line);border-radius:7px;padding:5px 11px;font-size:13px}
+.ghost:hover{background:var(--bg2)}
+.ghost[aria-pressed=true]{background:var(--tealbg);border-color:var(--teal);color:var(--teal);font-weight:600}
+
+/* Inputs & grids */
+input,select{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--ink);width:100%}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.row label,.field label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+.chips,.tabs{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--bg2);border-radius:7px;padding:5px 11px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--amber);color:#fff;border-color:var(--amber);font-weight:600}
+.tab{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 12px;font-size:12.5px}
+.tab[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600}
+@media (prefers-color-scheme:dark){.tab[aria-pressed=true]{color:#081617}}
+
+.labs{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
+.lab-box{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.lab-box label{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;margin-bottom:5px;color:var(--ink)}
+.lab-box label span{font-weight:400;color:var(--mute);font-size:11.5px}
+
+.action-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px
+}
+
+/* Split layouts */
+.past-grid{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+.res-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:start}
+.rec-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:18px;align-items:start}
+@media(max-width:960px){.past-grid,.res-grid,.rec-grid{grid-template-columns:1fr}}
+
+/* Patient list in Past Data */
+.plist-scroll{max-height:62vh;overflow-y:auto;margin-top:10px;padding-right:4px}
+.pt{display:block;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:6px}
+.pt:hover{border-color:var(--teal)}
+.pt small{display:block;color:var(--mute);margin-top:2px}
+.pt[aria-pressed=true]{background:var(--tealbg);border-color:var(--teal)}
+
+/* Tables, charts, tags, cases */
+.scroll{overflow-x:auto}
+svg{display:block;min-width:600px;width:100%;height:auto}
+.node{cursor:pointer}.node text{font-size:10.5px;fill:#fff;pointer-events:none}
+.node[aria-pressed=true] rect{stroke:var(--ink);stroke-width:2.5}
+.dx{margin:9px 0}.dx b{display:flex;justify-content:space-between;font-size:14px}
+.bar{height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--teal)}
+.tag{display:inline-block;font-size:12px;border-radius:5px;padding:2px 8px;margin:2px 4px 2px 0;background:var(--tealbg)}
+.tag a{color:inherit;text-decoration:none;font-weight:700;margin-left:4px}
+.tag.no{background:none;border:1px dashed var(--line);color:var(--mute)}
+.ret{background:var(--amber);color:#fff;border-radius:5px;padding:1px 8px;font-size:11.5px;margin-left:6px}
+.alt{border-left:3px solid var(--rose);padding:4px 0 4px 11px;margin:8px 0;font-size:13.5px}
+.case{display:block;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.case:hover{border-color:var(--teal)}
+.case[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg)}
+.note{font-size:12.5px;color:var(--mute);border-left:3px solid var(--amber);padding-left:10px;margin-top:12px}
+mark{background:var(--tealbg);color:var(--ink);border-radius:3px;padding:0 3px;font-weight:600}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.cite{border:1px solid var(--teal);background:var(--tealbg);color:var(--ink);border-radius:4px;padding:0 6px;font-size:12px;font-weight:600}
+.ans{white-space:pre-wrap;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+.empty{text-align:center;padding:36px 20px;color:var(--mute)}
+.empty p{margin:0 0 12px}
+.err{color:var(--rose);font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="head-inner">
+    <div>
+      <h1>Clinical Decision Memory</h1>
+      <p>Retrieves past decision records with their reasoning, timeline alignment, and verified explanations. Synthetic data · Decision support only.</p>
+    </div>
+    <div class="stat-pill" id="stats">Loading dataset…</div>
+  </div>
+  <nav class="nav" role="tablist" aria-label="Workspace sections">
+    <button class="nav-btn" role="tab" data-tab="new" aria-selected="true">New Patient <span class="badge" id="b-res">—</span></button>
+    <button class="nav-btn" role="tab" data-tab="past" aria-selected="false">Past Data <span class="badge" id="b-past">0</span></button>
+    <button class="nav-btn" role="tab" data-tab="graph" aria-selected="false">Evidence Graph</button>
+    <button class="nav-btn" role="tab" data-tab="record" aria-selected="false">Decision Record <span class="badge" id="b-rec">—</span></button>
+  </nav>
+</div>
+
+<div class="container">
+
+  <!-- TAB 1: NEW PATIENT / QUERY -->
+  <section class="view" id="view-new" role="tabpanel">
+    <div class="ctx-bar">
+      <div>
+        <strong id="ctx-title">New Patient Presentation</strong>
+        <div class="sm" id="ctx-sub">Enter demographics, symptoms, optional labs, and prior history to search matching historical cases.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="ghost" id="btn-fetch-past">Fetch from Past Data</button>
+        <button class="ghost" id="btn-clear-all">Clear / New Blank Patient</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>1. Demographics</h2></div>
+      <div class="row">
+        <div style="width:120px"><label for="age">Age (years)</label><input id="age" type="number" min="0" max="110" value="55"></div>
+        <div style="width:130px"><label for="sex">Sex</label><select id="sex"><option value="M">Male (M)</option><option value="F">Female (F)</option><option value="U">Unknown (U)</option></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>2. Presenting Symptoms <span class="sm" id="sym-count">(0 selected)</span></h2>
+        <button class="ghost" id="btn-clear-syms">Clear symptoms</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>3. Laboratory Values <span class="sm">(optional)</span></h2>
+        <button class="ghost" id="btn-clear-labs">Clear labs</button>
+      </div>
+      <div class="labs" id="labs"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>4. Prior Diagnoses Timeline <span class="sm">(optional, in chronological order)</span></h2></div>
+      <div id="hist" style="margin-bottom:10px" class="sm"></div>
+      <div class="row">
+        <div style="width:240px"><label for="hdx">Prior diagnosis</label><select id="hdx"></select></div>
+        <div style="width:130px"><label for="hdays">Days before now</label><input id="hdays" type="number" value="120" min="1"></div>
+        <button class="ghost" id="hadd">+ Add prior diagnosis</button>
+        <button class="ghost" id="hnone">No prior history</button>
+        <button class="ghost" id="hunk">History unknown</button>
+      </div>
+    </div>
+
+    <div class="action-bar" style="margin-bottom:16px">
+      <button class="primary" id="go">Find Similar Cases</button>
+      <button class="secondary" id="go-ans">Find Cases &amp; Generate Answer</button>
+      <span class="err" id="err" role="alert"></span>
+    </div>
+
+    <!-- DIAGNOSIS & RESULTS (directly under Find Similar Cases) -->
+    <div id="res-body" hidden>
+      <div class="ctx-bar">
+        <div>
+          <strong>Diagnosis &amp; Matching Results</strong>
+          <div class="sm" id="res-summary"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ghost" onclick="goTab('graph')">Open Evidence Graph</button>
+        </div>
+      </div>
+
+      <div class="res-grid">
+        <div>
+          <div class="card">
+            <div class="card-head"><h2>Suggested Diagnoses</h2></div>
+            <div id="dxs"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Explained Answer</h2>
+              <button class="secondary" id="ask">Generate Explained Answer</button>
+            </div>
+            <div id="answer"><p class="sm">Click "Generate Explained Answer" for a citation-verified summary of the retrieved cases and guidelines.</p></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Why Not the Alternatives?</h2></div>
+            <div id="whynot"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head"><h2>Retrieved Cases</h2><span class="sm">Click a case to inspect its breakdown</span></div>
+            <div id="cases"></div>
+          </div>
+          <div class="card" id="exp"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PAST DATA (FETCH PATIENTS, TIMELINES, ENCOUNTERS) -->
+  <section class="view" id="view-past" role="tabpanel" hidden>
+    <div class="past-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Fetch Past Patients</h2>
+          <button class="ghost" id="btn-refresh-pts">Refresh</button>
+        </div>
+        <div class="field">
+          <label for="psearch">Filter by Patient ID or Diagnosis</label>
+          <input id="psearch" placeholder="e.g. P00202 or Pneumonia">
+        </div>
+        <div class="sm" style="margin-top:6px" id="pcount"></div>
+        <div class="plist-scroll" id="plist"></div>
+      </div>
+
+      <div id="past-detail">
+        <div class="card empty">
+          <p>Select a patient from the left panel to inspect their past encounters, vitals/labs timeline, and decision records.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: EVIDENCE GRAPH -->
+  <section class="view" id="view-graph" role="tabpanel" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="g-title">Knowledge Graph</h2>
+          <div class="sm">Click any node to highlight its connections. Click a DecisionRecord node to open its full reasoning.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ghost" id="g-mode-search" aria-pressed="true">Search Evidence Graph</button>
+          <button class="ghost" id="g-mode-patient" aria-pressed="false" hidden>Patient Temporal Graph</button>
+        </div>
+      </div>
+      <div class="scroll" id="graph"><div class="empty"><p>Run a search in <strong>New Patient</strong> or select a patient in <strong>Past Data</strong> to view the graph.</p></div></div>
+      <div class="leg" id="g-leg" hidden>
+        <span><i style="background:var(--c0)"></i>Symptom</span>
+        <span><i style="background:var(--c1)"></i>DecisionRecord</span>
+        <span><i style="background:var(--c2)"></i>Diagnosis</span>
+        <span><i style="background:var(--c3)"></i>Treatment / Guideline</span>
+        <span><i style="background:var(--c4)"></i>Patient / Outcome</span>
+      </div>
+    </div>
+    <div class="card" id="g-inspect" hidden></div>
+  </section>
+
+  <!-- TAB 4: DECISION RECORD INSPECTOR -->
+  <section class="view" id="view-record" role="tabpanel" hidden>
+    <div id="rec-empty" class="card empty">
+      <p>No decision record selected. Open any record from <strong>New Patient</strong> results, <strong>Past Data</strong>, or the <strong>Evidence Graph</strong>.</p>
+      <button class="ghost" onclick="goTab('past')">Browse Past Data</button>
+    </div>
+    <div class="card" id="record" hidden></div>
+  </section>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id),
+      esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const api=(u,b)=>fetch(u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{}).then(async r=>{if(!r.ok)throw new Error((await r.json()).detail||r.status);return r.json()});
+
+let meta,cur=null,sel=new Set(),labs={},hist=null,res=null,pickC=null,hl=null,metric="hr",
+    activeTab="new",prevTab="new",gMode="search",patientGraph=null,activeRecord=null;
+const VIT={temp:[36.1,37.5],hr:[60,100],sbp:[90,130],spo2:[95,100]};
+
+function goTab(tab){
+  if(tab!==activeTab && activeTab!=="record") prevTab=activeTab;
+  activeTab=tab;
+  document.querySelectorAll(".nav-btn").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab?"true":"false"));
+  document.querySelectorAll(".view").forEach(v=>v.hidden=(v.id!=="view-"+tab));
+  if(tab==="graph") renderGraph();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav-btn").forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
+
+function labPlaceholder(l){
+  if(l.low!=null && l.high!=null) return `${l.low} – ${l.high}`;
+  if(l.high!=null) return `< ${l.high}`;
+  if(l.low!=null) return `> ${l.low}`;
+  return "";
+}
+
+async function init(){
+  meta=await api("/api/meta");
+  const s=meta.stats;
+  $("stats").textContent=`${s.patients} patients · ${s.records} records · ${s.graph.nodes} KG nodes · LLM: ${meta.llm}`;
+  $("b-past").textContent=s.patients;
+  $("hdx").innerHTML=meta.diagnoses.map(d=>`<option>${esc(d)}</option>`).join("");
+  drawForm();
+  await loadList();
+}
+
+async function loadList(){
+  const l=await api("/api/patients?limit=80&q="+encodeURIComponent($("psearch").value));
+  $("pcount").textContent=`Showing ${l.length} patient(s)`;
+  $("plist").innerHTML=l.map(p=>`<button class="pt" data-id="${p.patient_id}" aria-pressed="${cur&&cur.patient_id===p.patient_id}"><strong>${p.patient_id}</strong><small>${p.age}${p.sex} · ${p.encounters} visit${p.encounters>1?"s":""} · ${esc(p.last_dx)}</small></button>`).join("")||`<p class="sm">No matching patients found.</p>`;
+  $("plist").querySelectorAll(".pt").forEach(b=>b.onclick=()=>pick(b.dataset.id));
+}
+$("psearch").oninput=loadList;
+$("btn-refresh-pts").onclick=loadList;
+$("btn-fetch-past").onclick=()=>goTab("past");
+
+async function pick(id){
+  cur=await api("/api/patients/"+id);
+  patientGraph=null;
+  metric="hr";
+  drawPt();
+  loadList();
+  $("g-mode-patient").hidden=false;
+  $("g-mode-patient").textContent=`Patient ${cur.patient_id} Graph`;
+}
+
+function loadPatientIntoQuery(runImmediately){
+  if(!cur) return;
+  const q=cur.suggested_query;
+  sel=new Set(q.symptoms);
+  labs={};
+  q.labs.forEach(l=>labs[l.name]=l.value);
+  hist=q.history?q.history.map(h=>({...h})):null;
+  $("age").value=q.age;
+  $("sex").value=q.sex;
+  drawForm();
+  if(runImmediately) runSearch(false);
+  else goTab("new");
+}
+
+function clearForm(){
+  cur=null;sel=new Set();labs={};hist=null;res=null;pickC=null;hl=null;metric="hr";
+  $("age").value=55;$("sex").value="M";$("err").textContent="";
+  $("res-body").hidden=true;$("b-res").textContent="—";
+  $("g-mode-patient").hidden=true;
+  if(gMode==="patient") gMode="search";
+  drawPt();drawForm();loadList();
+}
+$("btn-clear-all").onclick=clearForm;
+$("btn-clear-syms").onclick=()=>{sel.clear();drawForm()};
+$("btn-clear-labs").onclick=()=>{labs={};drawForm()};
+
+function updateContextBar(){
+  if(cur){
+    $("ctx-title").textContent=`Query Pre-filled from Past Patient ${cur.patient_id} (${cur.age}${cur.sex})`;
+    $("ctx-sub").textContent=`Patient ${cur.patient_id}'s own records are excluded from search results so similar historical patients are matched.`;
+  }else{
+    $("ctx-title").textContent="New Patient Presentation";
+    $("ctx-sub").textContent="Enter demographics, symptoms, optional labs, and prior history to search matching historical cases.";
+  }
+}
+
+function drawPt(){
+  if(!cur){
+    $("past-detail").innerHTML=`<div class="card empty"><p>Select a patient from the left panel to inspect their past encounters, vitals/labs timeline, and decision records.</p></div>`;
+    return;
+  }
+  const names=["hr","sbp","spo2","temp",...Object.keys(meta.labs)];
+  $("past-detail").innerHTML=`
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Patient ${cur.patient_id} · ${cur.age}${cur.sex} · ${cur.encounters.length} visit(s)</h2>
+          <div class="sm">Stored historical encounters and clinical measurements</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ghost" id="pt-graph-btn">View Patient Graph</button>
+          <button class="secondary" id="pt-edit-btn">Load into New Patient</button>
+          <button class="primary" id="pt-search-btn">Find Similar Cases</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Vitals &amp; Labs Timeline</h2></div>
+      <div class="tabs" id="mt" style="margin-bottom:10px">${names.map(n=>`<button class="tab" data-m="${n}" aria-pressed="${n===metric}">${n}</button>`).join("")}</div>
+      <div class="scroll" id="tl"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Past Encounters</h2></div>
+      <div class="scroll">
+        <table>
+          <tr><th>Date</th><th>Diagnosis</th><th>Symptoms</th><th>Outcome</th><th></th></tr>
+          ${cur.encounters.map(e=>`<tr><td>${e.date}</td><td>${esc(e.dx)}${e.retired?'<span class="ret">retired clinician</span>':""}</td><td>${e.symptoms.map(esc).join(", ")}</td><td>${esc(e.outcome)}</td><td><button class="ghost" data-r="${e.id}">Open Record</button></td></tr>`).join("")}
+        </table>
+      </div>
+    </div>`;
+  $("mt").querySelectorAll("button").forEach(b=>b.onclick=()=>{metric=b.dataset.m;drawPt()});
+  $("past-detail").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>openRecord(b.dataset.r));
+  $("pt-edit-btn").onclick=()=>loadPatientIntoQuery(false);
+  $("pt-search-btn").onclick=()=>loadPatientIntoQuery(true);
+  $("pt-graph-btn").onclick=()=>{gMode="patient";goTab("graph")};
+  timeline();
+}
+
+function timeline(){
+  const vit=metric in VIT;
+  const pts=cur.encounters.map(e=>{
+    let v=null,f="normal";
+    if(vit) v=e.vitals[metric];
+    else{const l=e.labs.find(l=>l.name===metric);if(l){v=l.value;f=l.flag}}
+    return v==null?null:{e,v,f,t:Date.parse(e.date)};
+  }).filter(Boolean);
+  if(!pts.length){$("tl").innerHTML=`<p class="sm">No ${metric} measurements recorded for this patient.</p>`;return}
+  const [lo,hi]=vit?VIT[metric]:[meta.labs[metric].low,meta.labs[metric].high];
+  const vals=pts.map(p=>p.v).concat([lo??pts[0].v,hi??pts[0].v]);
+  let mn=Math.min(...vals)*.95,mx=Math.max(...vals)*1.05;
+  if(mx<=mn){mn-=1;mx+=1}
+  const W=640,H=210,L=46,R=16,T=12,B=44,t0=pts[0].t,t1=pts[pts.length-1].t;
+  const x=p=>(pts.length===1||t1===t0)?(L+W-R)/2:L+(p.t-t0)/(t1-t0)*(W-L-R),
+        y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${metric} over time">`;
+  if(lo!=null||hi!=null){const a=y(hi??mx),b=y(lo??mn);s+=`<rect x="${L}" y="${a}" width="${W-L-R}" height="${Math.max(1,b-a)}" fill="var(--band)"/>`}
+  for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--mute)">${v.toFixed(v<10?1:0)}</text>`}
+  s+=`<polyline fill="none" stroke="var(--teal)" stroke-width="2.5" points="${pts.map(p=>x(p)+","+y(p.v)).join(" ")}"/>`;
+  pts.forEach(p=>{
+    const out=(lo!=null&&p.v<lo)||(hi!=null&&p.v>hi);
+    s+=`<g style="cursor:pointer" data-r="${p.e.id}"><circle cx="${x(p)}" cy="${y(p.v)}" r="5.5" fill="${out?"var(--rose)":"var(--teal)"}"><title>${p.e.date}: ${p.v} (${p.e.dx})</title></circle><text x="${x(p)}" y="${H-24}" font-size="10" text-anchor="middle" fill="var(--mute)">${p.e.date.slice(2,7)}</text><text x="${x(p)}" y="${H-10}" font-size="10" text-anchor="middle" fill="var(--mute)">${esc(p.e.dx.slice(0,14))}</text></g>`;
+  });
+  $("tl").innerHTML=s+"</svg>";
+  $("tl").querySelectorAll("g[data-r]").forEach(g=>g.onclick=()=>openRecord(g.dataset.r));
+}
+
+function drawForm(){
+  updateContextBar();
+  $("sym-count").textContent=`(${sel.size} selected)`;
+  $("chips").innerHTML=meta.symptoms.map(s=>`<button type="button" class="chip" aria-pressed="${sel.has(s)}">${s}</button>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{sel.has(b.textContent)?sel.delete(b.textContent):sel.add(b.textContent);drawForm()});
+  $("labs").innerHTML=Object.entries(meta.labs).map(([n,l])=>`<div class="lab-box"><label for="l_${n}">${n} <span>${l.unit}</span></label><input id="l_${n}" type="number" step="any" value="${labs[n]??""}" placeholder="Normal ${labPlaceholder(l)}"></div>`).join("");
+  $("labs").querySelectorAll("input").forEach(i=>i.oninput=()=>{const n=i.id.slice(2);i.value===""?delete labs[n]:labs[n]=+i.value});
+  $("hist").innerHTML=hist===null?"<strong>State:</strong> History unknown (not used for matching)."
+    :hist.length===0?"<strong>State:</strong> No prior history (first presentation)."
+    :hist.map((h,i)=>`<span class="tag">${esc(h.dx)}, ${h.days_before}d ago <a href="#" data-i="${i}" aria-label="remove">×</a></span>`).join("");
+  $("hist").querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault();hist.splice(+a.dataset.i,1);drawForm()});
+}
+
+$("hadd").onclick=()=>{hist=hist||[];hist.push({dx:$("hdx").value,days_before:+$("hdays").value||1});hist.sort((a,b)=>b.days_before-a.days_before);drawForm()};
+$("hnone").onclick=()=>{hist=[];drawForm()};
+$("hunk").onclick=()=>{hist=null;drawForm()};
+
+const body=()=>({
+  age:+$("age").value,
+  sex:$("sex").value,
+  symptoms:[...sel],
+  labs:Object.entries(labs).map(([name,value])=>({name,value})),
+  history:hist,
+  patient_id:cur?cur.patient_id:null
+});
+
+async function runSearch(withAnswer=false){
+  $("err").textContent="";
+  try{
+    res=await api("/api/search",body());
+  }catch(e){
+    $("err").textContent=e.message;
+    goTab("new");
+    return;
+  }
+  $("res-body").hidden=false;
+  $("b-res").textContent=res.cases.length;
+  $("res-summary").textContent=`Query: ${$("age").value}${$("sex").value} · ${sel.size} symptom(s) · ${Object.keys(labs).length} lab(s)`+(cur?` · Excluding ${cur.patient_id}`:"");
+  $("answer").innerHTML=`<p class="sm">Click "Generate Explained Answer" for a citation-verified summary of the retrieved cases and guidelines.</p>`;
+  pickC=res.cases[0]?res.cases[0].id:null;
+  hl=null;
+  gMode="search";
+  drawRes();
+  goTab("new");
+  $("res-body").scrollIntoView({behavior:"smooth",block:"start"});
+  if(withAnswer) generateAnswer();
+}
+
+$("go").onclick=()=>runSearch(false);
+$("go-ans").onclick=()=>runSearch(true);
+
+function drawRes(){
+  $("dxs").innerHTML=Object.entries(res.diagnosis_support).map(([d,p])=>`<div class="dx"><b><span>${esc(d)}</span><span>${Math.round(p*100)}%</span></b><div class="bar"><i style="width:${p*100}%"></i></div></div>`).join("");
+  $("cases").innerHTML=res.cases.map(c=>`<button class="case" data-id="${c.id}" aria-pressed="${c.id===pickC}"><b>${c.id}</b> · score ${c.score}${c.retired_clinician?'<span class="ret">retired clinician</span>':""}<div class="sm">${esc(c.reasoning)}</div></button>`).join("");
+  $("cases").querySelectorAll(".case").forEach(b=>b.onclick=()=>{pickC=b.dataset.id;hl="record:"+pickC;drawRes()});
+  explainPanel();
+}
+
+const bar=(l,v)=>v==null?`<div class="sm">${l}: not used (no history entered)</div>`:`<div class="sm">${l} ${Math.round(v*100)}%</div><div class="bar"><i style="width:${v*100}%"></i></div>`;
+
+function explainPanel(){
+  const c=res.cases.find(x=>x.id===pickC);
+  if(!c){$("exp").innerHTML="";return}
+  const k=c.components;
+  $("exp").innerHTML=`
+    <div class="card-head"><h2>Why ${c.id} matched</h2><button class="ghost" id="open">Open Full Record</button></div>
+    ${bar("Semantic similarity",k.semantic)}
+    ${bar("Symptom & lab overlap",k.overlap)}
+    ${bar("Timeline alignment",k.temporal)}
+    ${bar("Demographics",k.demo)}
+    ${bar("Documented outcome",k.outcome)}
+    <div style="margin-top:10px">
+      ${c.shared_symptoms.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}
+      ${c.shared_abnormal_labs.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}
+      ${c.query_only_symptoms.map(s=>`<span class="tag no">only in patient: ${esc(s)}</span>`).join("")}
+      ${c.case_only_symptoms.map(s=>`<span class="tag no">only in case: ${esc(s)}</span>`).join("")}
+    </div>
+    <h3>Recorded reasoning</h3>
+    <p style="margin:0">${esc(c.reasoning)}</p>
+    <h3>Alternatives rejected</h3>
+    ${c.rejected.map(a=>`<div class="alt"><b>${esc(a.diagnosis)}</b>: ${esc(a.reason)}</div>`).join("")||'<p class="sm">None documented.</p>'}
+    <p class="sm">Guideline: ${esc(c.guideline||"not cited")}</p>
+    <h3>Was this case useful?</h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="ghost" data-f="1">Helpful</button>
+      <button class="ghost" data-f="0">Not helpful</button>
+      <span class="sm" id="fbm"></span>
+    </div>`;
+  $("open").onclick=()=>openRecord(c.id);
+  $("exp").querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
+    const r=await api("/api/feedback",{record_id:c.id,helpful:b.dataset.f==="1"});
+    $("fbm").textContent="Recorded (net "+r.net_feedback+")";
+  });
+  $("whynot").innerHTML=(res.why_not.map(w=>`<div class="alt"><b>${esc(w.diagnosis)}</b> (${w.n_cases} case${w.n_cases>1?"s":""})<br>${w.unexplained_symptoms.length?"Its cases do not explain: "+w.unexplained_symptoms.map(esc).join(", ")+".<br>":""}${w.ruled_out_in_similar_cases.map(r=>`Ruled out in ${r.case}: ${esc(r.reason)}.<br>`).join("")}${w.suggested_tests.length?"Discriminating test: "+w.suggested_tests.join(", ")+".":""}</div>`).join("")||'<p class="sm">No competing diagnoses among the retrieved cases.</p>')+`<p class="note">Decision support only. Based on similarity to synthetic historical cases. A clinician must confirm any diagnosis.</p>`;
+}
+
+async function generateAnswer(){
+  $("answer").innerHTML='<p class="sm">Generating verified answer…</p>';
+  try{
+    const r=await api("/api/answer",body()),a=r.answer;
+    const txt=esc(a.text).replace(/\[?(DR-\d+)\]?/g,'<button class="cite" data-c="$1">$1</button>');
+    const gls=Object.entries(a.guidelines||{}).map(([k,v])=>`<div class="sm" style="margin-top:6px"><strong>${esc(k)} (${esc(v.title)}):</strong> ${esc(v.text)}</div>`).join("");
+    $("answer").innerHTML=`<div class="sm">Source: <strong>${esc(a.source)}</strong> · Citations valid: <strong>${a.verification.all_citations_valid?"yes":"no"}</strong></div><div class="ans">${txt}</div>${gls?`<h3>Cited Guidelines</h3>${gls}`:""}`;
+    $("answer").querySelectorAll(".cite").forEach(b=>b.onclick=()=>openRecord(b.dataset.c));
+  }catch(e){
+    $("answer").innerHTML=`<p class="err">${esc(e.message)}</p>`;
+  }
+}
+$("ask").onclick=generateAnswer;
+
+$("g-mode-search").onclick=()=>{gMode="search";hl=null;renderGraph()};
+$("g-mode-patient").onclick=()=>{gMode="patient";hl=null;renderGraph()};
+
+async function renderGraph(){
+  $("g-mode-search").setAttribute("aria-pressed",gMode==="search"?"true":"false");
+  $("g-mode-patient").setAttribute("aria-pressed",gMode==="patient"?"true":"false");
+  let g=null;
+  if(gMode==="patient" && cur){
+    $("g-title").textContent=`Patient ${cur.patient_id} Temporal Knowledge Graph`;
+    if(!patientGraph) patientGraph=await api("/api/graph/patient/"+cur.patient_id);
+    g=patientGraph;
+  }else{
+    $("g-title").textContent="Search Evidence Knowledge Graph";
+    g=res?res.graph:null;
+  }
+  if(!g || !g.nodes.length){
+    $("graph").innerHTML=`<div class="empty"><p>Run a search in <strong>New Patient</strong> or select a patient in <strong>Past Data</strong> to view the graph.</p></div>`;
+    $("g-leg").hidden=true;$("g-inspect").hidden=true;return;
+  }
+  $("g-leg").hidden=false;
+  const col=t=>({Symptom:0,DecisionRecord:1,Diagnosis:2,Treatment:3,Guideline:3,Patient:4,Outcome:4}[t]??3);
+  const cols=[[],[],[],[],[]];
+  g.nodes.forEach(n=>cols[col(n.type)].push(n));
+  const usedCols=cols.filter(c=>c.length>0);
+  const H=Math.max(240,Math.max(...cols.map(c=>c.length))*38+24);
+  const W=760,xStart=82,xStep=usedCols.length>1?(W-164)/(usedCols.length-1):0;
+  const pos={};
+  usedCols.forEach((c,ci)=>{
+    const cx=usedCols.length===1?W/2:xStart+ci*xStep;
+    c.forEach((n,j)=>{
+      const colorIdx=col(n.type);
+      pos[n.id]={x:cx,y:c.length===1?H/2:24+j*(H-48)/(c.length-1),i:colorIdx};
+    });
+  });
+  const act=e=>!hl||e.source===hl||e.target===hl;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Knowledge graph">`;
+  g.edges.forEach(e=>{
+    const a=pos[e.source],b=pos[e.target];
+    if(!a||!b) return;
+    s+=`<path d="M${a.x+62},${a.y} C${a.x+100},${a.y} ${b.x-100},${b.y} ${b.x-62},${b.y}" fill="none" stroke="var(--mute)" stroke-width="${hl&&act(e)?2.2:1}" opacity="${act(e)?(hl?.95:.42):.08}"/>`;
+  });
+  g.nodes.forEach(n=>{
+    const p=pos[n.id],t=n.label.length>20?n.label.slice(0,19)+"…":n.label,on=hl===n.id||n.id==="record:"+pickC;
+    s+=`<g class="node" tabindex="0" role="button" data-id="${esc(n.id)}" aria-pressed="${on}"><rect x="${p.x-62}" y="${p.y-13}" width="124" height="26" rx="6" fill="var(--c${p.i})"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle">${esc(t)}</text><title>${esc(n.type)}: ${esc(n.label)}</title></g>`;
+  });
+  $("graph").innerHTML=s+"</svg>";
+  $("graph").querySelectorAll(".node").forEach(el=>{
+    const f=()=>{
+      const id=el.dataset.id;
+      hl=hl===id?null:id;
+      if(id.startsWith("record:")) pickC=id.slice(7);
+      renderGraph();
+      showGraphInspect(g,id);
+    };
+    el.onclick=f;
+    el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}};
+  });
+  if(hl) showGraphInspect(g,hl); else $("g-inspect").hidden=true;
+}
+
+function showGraphInspect(g,id){
+  const n=g.nodes.find(x=>x.id===id);
+  if(!n){$("g-inspect").hidden=true;return}
+  const rels=g.edges.filter(e=>e.source===id||e.target===id).map(e=>{
+    const otherId=e.source===id?e.target:e.source;
+    const other=g.nodes.find(x=>x.id===otherId);
+    const extra=e.gap_days!=null?` (${e.gap_days}d gap)`:e.reason?` (${e.reason})`:"";
+    return `<span class="tag">${esc(e.rel)}: ${esc(other?other.label:otherId)}${esc(extra)}</span>`;
+  }).join("");
+  $("g-inspect").hidden=false;
+  $("g-inspect").innerHTML=`
+    <div class="card-head">
+      <div><strong>${esc(n.type)}: ${esc(n.label)}</strong>${n.date?` <span class="sm">(${esc(n.date)})</span>`:""}</div>
+      ${n.type==="DecisionRecord"?`<button class="secondary" id="g-open-rec">Open Full Decision Record</button>`:""}
+    </div>
+    <div>${rels||'<span class="sm">No edges.</span>'}</div>`;
+  if(n.type==="DecisionRecord") $("g-open-rec").onclick=()=>openRecord(n.label);
+}
+
+async function openRecord(id){
+  const r=await api("/api/records/"+id);
+  activeRecord=r;
+  $("b-rec").textContent=r.id;
+  $("rec-empty").hidden=true;
+  $("record").hidden=false;
+  const sp=r.source_spans.slice().sort((a,b)=>a.start-b.start);
+  let h="",p=0;
+  for(const s of sp){
+    if(s.start<p) continue;
+    h+=esc(r.note_text.slice(p,s.start))+"<mark>"+esc(r.note_text.slice(s.start,s.end))+"</mark>";
+    p=s.end;
+  }
+  h+=esc(r.note_text.slice(p));
+  $("record").innerHTML=`
+    <div class="card-head">
+      <div>
+        <h2>Decision Record ${r.id}</h2>
+        <div class="sm">${r.date} · Patient ${r.patient_id} (${r.age}${r.sex}) · Department: ${esc(r.department)} · Extraction confidence: ${r.extraction_confidence}</div>
+      </div>
+      <button class="ghost" id="rec-back">← Back</button>
+    </div>
+    <div class="rec-grid">
+      <div>
+        <h3>Chosen Diagnosis</h3>
+        <p style="margin:0"><strong>${esc(r.chosen_diagnosis)}</strong>: ${esc(r.rationale||"no rationale documented")}</p>
+        <h3>Alternatives Rejected</h3>
+        ${r.rejected_alternatives.map(a=>`<div class="alt"><b>${esc(a.diagnosis)}</b>: ${esc(a.reason)}</div>`).join("")||'<p class="sm">None documented.</p>'}
+        <h3>Clinical Plan &amp; Metadata</h3>
+        <p class="sm" style="margin:0">
+          <strong>Treatments:</strong> ${r.treatments.map(esc).join(", ")||"none"}<br>
+          <strong>Guideline:</strong> ${esc(r.guideline||"not cited")}<br>
+          <strong>Participants:</strong> ${r.participants.map(p=>esc((p.name||p.clinician_id)+(p.specialty?" ("+p.specialty+")":""))).join("; ")}${r.retired_clinician?'<span class="ret">retired clinician</span>':""}<br>
+          <strong>Outcome:</strong> ${esc(r.outcome.status)} in ${r.outcome.days} days, ${r.outcome.readmitted?"readmitted":"no readmission"}
+        </p>
+        <h3>History Before This Visit</h3>
+        <p class="sm" style="margin:0">${r.history.map(x=>esc(x.dx)+" ("+x.days_before+" days before)").join(" → ")||"None"}</p>
+      </div>
+      <div>
+        <h3>Source Clinical Note (highlighted evidence spans)</h3>
+        <div class="ans" style="margin-top:6px;white-space:normal;font-size:13.5px">${h}</div>
+      </div>
+    </div>`;
+  $("rec-back").onclick=()=>goTab(prevTab||"new");
+  goTab("record");
+}
+
+init();
+</script>
+</body>
+</html>

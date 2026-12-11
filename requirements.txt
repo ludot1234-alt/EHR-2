@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pydantic
+pandas
+numpy
+scipy
+scikit-learn
+networkx
+requests
+# optional LLM providers (the system also runs without any LLM):
+# anthropic
+# dev:
+pytest
+httpx
